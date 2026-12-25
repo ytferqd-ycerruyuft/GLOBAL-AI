@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#101a30">
+<meta name="description" content="GLOBAL AI — assistant universel">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="icon" href="/icon.svg" type="image/svg+xml">
+<title>GLOBAL AI</title>
+<style>
+:root{color-scheme:dark;--bg:#0b1020;--panel:#131e34;--line:#2a3a59;--blue:#8bb8ff;--muted:#aab8d0}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at top,#17294a,#0b1020 65%);font:16px system-ui,Arial;color:#eef4ff;min-height:100vh}
+header{height:76px;border-bottom:1px solid var(--line);display:flex;align-items:center;padding:0 max(18px,calc((100vw - 1000px)/2));gap:13px;background:#0b1325cc;position:sticky;top:0;backdrop-filter:blur(12px)}
+.logo{width:44px;height:44px;border-radius:14px;background:linear-gradient(135deg,#7bb2ff,#a78bfa);display:grid;place-items:center;color:#071225;font-size:25px;font-weight:900}
+h1{font-size:20px;margin:0}header small{color:var(--muted)}
+main{max-width:1000px;margin:26px auto;padding:0 16px;display:grid;grid-template-columns:250px 1fr;gap:18px}
+aside,.panel{background:#131e34ed;border:1px solid var(--line);border-radius:20px;padding:18px}
+h2{font-size:15px;margin:0 0 14px}label{display:block;color:var(--muted);font-size:13px;margin:12px 0 6px}
+select,textarea{width:100%;border:1px solid var(--line);border-radius:12px;background:#0b1428;color:#eef4ff;padding:12px;font:inherit}
+button{border:0;border-radius:12px;background:var(--blue);color:#071225;font-weight:750;padding:12px 15px;cursor:pointer}
+button.secondary{background:#293b5c;color:#eff5ff}
+#messages{height:55vh;min-height:320px;overflow:auto;display:flex;flex-direction:column;gap:12px;padding:8px 0}
+.msg{max-width:90%;padding:12px 14px;border-radius:15px;white-space:pre-wrap;line-height:1.5}
+.bot{background:#1b2b48;border:1px solid #304464;align-self:flex-start}.user{background:#28518a;align-self:flex-end}.error{border-color:#9c4a4a}
+.compose{display:flex;gap:10px;align-items:stretch}.compose textarea{resize:vertical;min-height:54px;max-height:150px}
+.note{font-size:12px;line-height:1.5;color:var(--muted)}a{color:#a9caff;display:block;margin:10px 0}
+.status{font-size:12px;color:#c5d5ef;margin-top:12px}
+@media(max-width:720px){main{grid-template-columns:1fr;margin:14px auto}aside{order:2}.panel{order:1}#messages{height:48vh}.compose{flex-direction:column}}
+</style>
+</head>
+<body>
+<header><div class="logo">G</div><div><h1>GLOBAL AI</h1><small>Assistant universel · Chromebook</small></div></header>
+<main>
+<aside>
+<h2>🌍 Pays / juridiction</h2>
+<label for="country">Choisis un pays</label>
+<select id="country"><option>France</option><option>Belgique</option><option>Suisse</option><option>Canada</option><option>États-Unis</option><option>Royaume-Uni</option><option>Autre / à préciser</option></select>
+<button class="secondary" style="width:100%;margin-top:12px" id="install" hidden>Installer GLOBAL AI</button>
+<div class="status" id="status">Application web prête.</div>
+<hr style="border-color:var(--line);margin:18px 0">
+<h2>⚖️ Sources officielles</h2>
+<a href="https://www.legifrance.gouv.fr/" target="_blank" rel="noopener">France — Légifrance</a>
+<a href="https://eur-lex.europa.eu/" target="_blank" rel="noopener">Union européenne — EUR-Lex</a>
+<a href="https://treaties.un.org/" target="_blank" rel="noopener">ONU — Traités</a>
+<a href="https://hudoc.echr.coe.int/" target="_blank" rel="noopener">CEDH — HUDOC</a>
+<p class="note">Ces liens sont des sources de référence. Cette version ne vérifie pas automatiquement toutes les lois ni leur application à ta situation.</p>
+</aside>
+<section class="panel">
+<h2>💬 Discussion avec GLOBAL AI</h2>
+<div id="messages"><div class="msg bot">Bonjour ! Je suis GLOBAL AI. Pose-moi une question pour commencer.</div></div>
+<div class="compose"><textarea id="message" placeholder="Écris ton message…"></textarea><button id="send">Envoyer</button></div>
+<p class="note">Prototype : sans configuration d'un service IA sur le serveur, l'application reste en mode démonstration. Ne partage pas de données personnelles ou confidentielles. Les réponses importantes doivent être vérifiées.</p>
+</section>
+</main>
+<script>
+let installPrompt=null;
+const $=id=>document.getElementById(id);
+function add(t,c="bot"){const d=document.createElement("div");d.className="msg "+c;d.textContent=t;$("messages").appendChild(d);$("messages").scrollTop=$("messages").scrollHeight;return d}
+window.addEventListener("beforeinstallprompt",e=>{e.preventDefault();installPrompt=e;$("install").hidden=false});
+$("install").addEventListener("click",async()=>{if(!installPrompt)return;installPrompt.prompt();await installPrompt.userChoice;installPrompt=null;$("install").hidden=true});
+if("serviceWorker" in navigator) window.addEventListener("load",()=>navigator.serviceWorker.register("/sw.js").catch(()=>{}));
+async function send(){const message=$("message").value.trim();if(!message)return;add(message,"user");$("message").value="";$("send").disabled=true;const wait=add("GLOBAL AI prépare une réponse…");try{const r=await fetch("/api/chat",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({message,country:$("country").value})});const x=await r.json();wait.remove();add(x.answer||x.error||"Réponse indisponible.",x.error?"bot error":"bot");if(x.demo)$("status").textContent="Mode démonstration — IA en ligne non configurée."}catch(e){wait.remove();add("Impossible de joindre le serveur GLOBAL AI. Vérifie ta connexion Internet.","bot error")}finally{$("send").disabled=false}}
+$("send").addEventListener("click",send);
+$("message").addEventListener("keydown",e=>{if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();send()}});
+</script>
+</body></html>
